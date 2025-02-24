@@ -1,0 +1,97 @@
+# Define Docker Compose version (3 is common for multi-service setups)
+version: '3.8' # Stable version
+
+# Shared configuration for Airflow services (denoted by anchor `&airflow-common`)
+x-airflow-common:
+  &airflow-common
+  # Build custom Airflow image from local Dockerfile
+  build:
+    context: .
+    dockerfile: Dockerfile
+  # Use this image name after building
+  image: custom-airflow:2.10.5-python3.10
+  # Load environment variables from this file
+  env_file:
+    - airflow.env
+  # Mount local directories/files to container paths
+  volumes:
+    - "airflow_config:/opt/airflow/config" # Airflow configuration files
+    - "airflow_dags:/opt/airflow/dags"      # Location for DAG files
+    - "airflow_data:/opt/airflow/data"    # Raw data storage  
+    - "airflow_etls:/opt/airflow/etls"  # ETL scripts/logic
+    - "airflow_logs:/opt/airflow/logs"  # Airflow logs
+    - "airflow_pipelines:/opt/airflow/pipelines" # Pipeline definitions
+    - "airflow_plugins:/opt/airflow/plugins" # Custom Airflow plugins
+    - "airflow_tests:/opt/airflow/tests" # Test scripts
+    - "airflow_utils:/opt/airflow/utils"  # Utility functions
+    - "airflow_requirements:/opt/airflow/requirements.txt" #Python dependencies
+
+  # Dependencies: Start these services first
+  depends_on:
+    - postgres  # Airflow metadata database
+    - redis     # Message broker for Celery
+
+# Define individual services
+services:
+  # PostgreSQL database for Airflow metadata
+  postgres:
+    image: postgres:12  # Specific PostgreSQL version
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: airflow_reddit  # Dedicated database name
+      POSTGRES_PORT: 5432
+    ports:
+      - "5432:5432"  # Expose PostgreSQL port to host"
+    volumes:
+      -  "postgres_data:/var/lib/postgresql/data"  # Database storage
+
+  # Redis service for Celery task queue
+  redis:
+    image: redis:latest
+    ports:
+      - "6379:6379"  # Default Redis port
+    volumes:
+      - "redis_data:/data"  # Redis data storage
+
+  # Initialization service (runs once at startup)
+  airflow-init:
+    <<: *airflow-common  # Inherit shared config
+    command: >
+      bash -c "airflow db init && 
+        airflow db ugrade &&
+        airflow users create --username admin --firstname admin --lastname admin
+        --role Admin --email airflow@airflow.com --password admin"
+    restart: "no"  # Don't restart after completion
+
+  # Airflow web server (UI dashboard)
+  airflow-webserver:
+    <<: *airflow-common
+    command: webserver  # Start web UI
+    ports:
+      - "8080:8080"  # Web UI access port
+
+  # Airflow scheduler (triggers DAGs)
+  airflow-scheduler:
+    <<: *airflow-common
+    command: scheduler  # Start scheduling service
+
+  # Celery worker (executes tasks)
+  airflow-worker:
+    <<: *airflow-common
+    command: celery worker  # Start task executor
+
+  
+volumes:
+  postgres_data:
+  redis_data:
+  airflow_config:
+  airflow_dags:
+  airflow_data:
+  airflow_etls:
+  airflow_logs:
+  airflow_pipelines:
+  airflow_plugins:
+  airflow_tests:
+  airflow_utils:
+  airflow_requirements:
