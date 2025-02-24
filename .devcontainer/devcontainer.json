@@ -1,0 +1,19 @@
+{
+    "name" : "Reddit ETL Dev Container",
+    "image": "mcr.microsoft.com/vscode/devcontainers/python:3.11",
+    "features": { 
+        "ghcr.io/devcontainers/features/docker-in-docker:1": {}
+
+    },
+    "customizations": {
+        "vscode": {
+            "extensions":[
+                "ms-python.python",
+                "ms-azuretools.vscode-docker"
+            ]
+        }
+    },
+    "postCreateCommand": "pip install --no-cache-dir --break-system-packages numpy pandas apache-airflow praw",
+    "remoteUser": "vscode"
+}
+
