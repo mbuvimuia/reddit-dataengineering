@@ -105,7 +105,7 @@ protobuf==5.29.3
 psutil==7.0.0
 pycparser==2.22
 Pygments==2.19.1
-PyJWT==2.10.1
+PyJWT==2.15.0
 python-daemon==3.1.2
 python-dateutil==2.9.0.post0
 python-nvd3==0.16.0
